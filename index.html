@@ -322,6 +322,14 @@
         return;
       }
 
+      await goToNextPage();
+    });
+
+    async function goToNextPage() {
+      if (!pdfDocument) {
+        return;
+      }
+
       if (currentPage < pdfDocument.numPages) {
         currentPage = currentPage < pdfDocument.numPages ? currentPage + 1 : 1;
         await renderPage();
@@ -331,10 +339,14 @@
         currentPage = 1;
         await renderPage();
       }
-    });
+    }
 
     viewer.addEventListener("contextmenu", async (event) => {
       event.preventDefault();
+      await goToPreviousPage();
+    });
+
+    async function goToPreviousPage() {
       if (!pdfDocument) {
         return;
       }
@@ -352,7 +364,31 @@
         currentPage = pdfDocument.numPages;
         await renderPage();
       }
-    });
+    }
+
+    let wheelNavigationLocked = false;
+
+    viewer.addEventListener("wheel", async (event) => {
+      if (!pdfDocument || event.ctrlKey || event.deltaY === 0) {
+        return;
+      }
+
+      event.preventDefault();
+      if (wheelNavigationLocked) {
+        return;
+      }
+
+      wheelNavigationLocked = true;
+      if (event.deltaY > 0) {
+        await goToNextPage();
+      } else {
+        await goToPreviousPage();
+      }
+
+      window.setTimeout(() => {
+        wheelNavigationLocked = false;
+      }, 180);
+    }, { passive: false });
 
     documentPicker.addEventListener("change", () => {
       if (documentPicker.value !== "") {
