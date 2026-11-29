@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-labelledby="title description">
+  <title id="title">FlipPdf 取扱説明書</title>
+  <desc id="description">起動、楽譜の追加、ページ送り、楽譜の切り替え、全画面表示の操作方法</desc>
+  <rect width="1200" height="800" rx="24" fill="#111827"/>
+  <rect x="36" y="36" width="1128" height="728" rx="18" fill="#1f2937" stroke="#4b5563" stroke-width="2"/>
+
+  <text x="600" y="112" fill="#f9fafb" font-size="44" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">FlipPdf 取扱説明書</text>
+  <text x="600" y="148" fill="#d1d5db" font-size="20" text-anchor="middle" font-family="system-ui, sans-serif">楽譜PDFをブラウザーで開いて演奏中にページをめくります</text>
+
+  <g font-family="system-ui, sans-serif">
+    <rect x="78" y="190" width="504" height="160" rx="14" fill="#374151"/>
+    <circle cx="126" cy="238" r="26" fill="#2563eb"/>
+    <text x="126" y="247" fill="#ffffff" font-size="24" font-weight="700" text-anchor="middle">1</text>
+    <text x="168" y="244" fill="#f9fafb" font-size="24" font-weight="700">ビューアを起動</text>
+    <rect x="168" y="270" width="372" height="46" rx="8" fill="#111827"/>
+    <text x="354" y="300" fill="#e5e7eb" font-size="18" text-anchor="middle" font-family="monospace">py -m http.server 8000</text>
+    <text x="168" y="327" fill="#d1d5db" font-size="17">ブラウザーで http://localhost:8000/ を開く</text>
+
+    <rect x="618" y="190" width="504" height="160" rx="14" fill="#374151"/>
+    <circle cx="666" cy="238" r="26" fill="#2563eb"/>
+    <text x="666" y="247" fill="#ffffff" font-size="24" font-weight="700" text-anchor="middle">2</text>
+    <text x="708" y="244" fill="#f9fafb" font-size="24" font-weight="700">楽譜を選ぶ・追加する</text>
+    <rect x="708" y="270" width="356" height="34" rx="7" fill="#111827" stroke="#4b5563"/>
+    <text x="886" y="294" fill="#d1d5db" font-size="17" text-anchor="middle">楽譜を選択</text>
+    <text x="708" y="327" fill="#d1d5db" font-size="17">「PDFを追加」または「フォルダーを追加」</text>
+
+    <rect x="78" y="378" width="504" height="172" rx="14" fill="#374151"/>
+    <circle cx="126" cy="426" r="26" fill="#059669"/>
+    <text x="126" y="435" fill="#ffffff" font-size="24" font-weight="700" text-anchor="middle">3</text>
+    <text x="168" y="432" fill="#f9fafb" font-size="24" font-weight="700">ページを進める</text>
+    <circle cx="168" cy="482" r="40" fill="#111827" stroke="#6b7280" stroke-width="2"/>
+    <path d="M168 459v46M155 492l13 13 13-13" fill="none" stroke="#f9fafb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="224" y="476" fill="#d1d5db" font-size="18">左クリック</text>
+    <text x="224" y="504" fill="#d1d5db" font-size="18">ホイールを下へ回す</text>
+
+    <rect x="618" y="378" width="504" height="172" rx="14" fill="#374151"/>
+    <circle cx="666" cy="426" r="26" fill="#d97706"/>
+    <text x="666" y="435" fill="#ffffff" font-size="24" font-weight="700" text-anchor="middle">4</text>
+    <text x="708" y="432" fill="#f9fafb" font-size="24" font-weight="700">ページを戻す</text>
+    <circle cx="708" cy="482" r="40" fill="#111827" stroke="#6b7280" stroke-width="2"/>
+    <path d="M708 505v-46M695 472l13-13 13 13" fill="none" stroke="#f9fafb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="764" y="476" fill="#d1d5db" font-size="18">右クリック</text>
+    <text x="764" y="504" fill="#d1d5db" font-size="18">ホイールを上へ回す</text>
+
+    <rect x="78" y="578" width="1044" height="142" rx="14" fill="#374151"/>
+    <circle cx="126" cy="626" r="26" fill="#7c3aed"/>
+    <text x="126" y="635" fill="#ffffff" font-size="24" font-weight="700" text-anchor="middle">5</text>
+    <text x="168" y="632" fill="#f9fafb" font-size="24" font-weight="700">便利な操作</text>
+    <text x="168" y="676" fill="#d1d5db" font-size="18">最後・最初のページで操作すると、次・前の楽譜へ移動します。</text>
+    <text x="168" y="704" fill="#d1d5db" font-size="18">演奏中は「全画面表示」を使うとツールバー以外の画面を広く使えます。</text>
+  </g>
+</svg>
