@@ -277,10 +277,20 @@
       }
     }
 
-    function addFiles(files) {
-      const pdfFilesToAdd = Array.from(files).filter((file) =>
-        file.name.toLowerCase().endsWith(".pdf")
-      );
+    function addFiles(files, directChildrenOnly = false) {
+      const pdfFilesToAdd = Array.from(files).filter((file) => {
+        if (!file.name.toLowerCase().endsWith(".pdf")) {
+          return false;
+        }
+        if (!directChildrenOnly) {
+          return true;
+        }
+
+        const relativePath = file.webkitRelativePath;
+        return relativePath
+          ? relativePath.split("/").length === 2
+          : false;
+      });
 
       pdfFilesToAdd.sort((a, b) => {
         const aName = a.webkitRelativePath || a.name;
@@ -290,7 +300,10 @@
 
       pdfFilesToAdd.forEach((file) => {
         const relativeName = file.webkitRelativePath || file.name;
-        library.push({ name: relativeName, file });
+        const name = directChildrenOnly
+          ? file.name
+          : relativeName;
+        library.push({ name, file });
       });
 
       updatePicker();
@@ -402,7 +415,7 @@
     });
 
     pdfFolder.addEventListener("change", () => {
-      addFiles(pdfFolder.files);
+      addFiles(pdfFolder.files, true);
       pdfFolder.value = "";
     });
 
