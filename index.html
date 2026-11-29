@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>楽譜ビューア</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: #111827;
+      color: #f9fafb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-width: 320px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .toolbar {
+      min-height: 60px;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: #1f2937;
+      border-bottom: 1px solid #374151;
+    }
+
+    .document-title {
+      min-width: 0;
+      margin: 0;
+      overflow: hidden;
+      font-size: 15px;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .document-picker {
+      min-width: 180px;
+      max-width: 42vw;
+      height: 36px;
+      border: 1px solid #4b5563;
+      border-radius: 6px;
+      background: #374151;
+      color: inherit;
+      font: inherit;
+      font-size: 13px;
+    }
+
+    .actions {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .actions a,
+    .actions button,
+    .actions label {
+      min-height: 36px;
+      padding: 0 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #4b5563;
+      border-radius: 6px;
+      background: #374151;
+      color: inherit;
+      font: inherit;
+      font-size: 13px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .actions a:hover,
+    .actions button:hover,
+    .actions label:hover {
+      background: #4b5563;
+    }
+
+    .actions input[type="file"] {
+      display: none;
+    }
+
+    .page-status {
+      min-width: 58px;
+      text-align: center;
+      color: #d1d5db;
+      font-size: 13px;
+    }
+
+    .viewer {
+      min-height: 0;
+      flex: 1;
+      background: #374151;
+      position: relative;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .viewer canvas {
+      display: block;
+      box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
+    }
+
+    .empty-state {
+      max-width: 520px;
+      padding: 24px;
+      text-align: center;
+      color: #d1d5db;
+      line-height: 1.8;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 520px) {
+      .toolbar {
+        min-height: 54px;
+        padding: 8px 10px;
+        gap: 8px;
+      }
+
+      .actions {
+        gap: 6px;
+      }
+
+      .actions a,
+      .actions button {
+        padding: 0 9px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <h1 class="document-title" id="document-title">楽譜ビューア</h1>
+    <nav class="actions" aria-label="Viewer controls">
+      <select class="document-picker" id="document-picker" aria-label="楽譜を選択">
+        <option value="">楽譜を追加</option>
+      </select>
+      <span class="page-status" id="page-status"></span>
+      <label for="pdf-files">PDFを追加</label>
+      <input id="pdf-files" type="file" accept=".pdf,application/pdf" multiple>
+      <label for="pdf-folder">フォルダーを追加</label>
+      <input id="pdf-folder" type="file" accept=".pdf,application/pdf" webkitdirectory multiple>
+      <button id="fullscreen-button" type="button">全画面表示</button>
+    </nav>
+  </header>
+  <main class="viewer" id="viewer">
+    <canvas id="pdf-canvas" aria-label="PDF page"></canvas>
+    <div class="empty-state" id="empty-state" hidden>
+      PDFを追加するか、フォルダーを選択してください。
+    </div>
+  </main>
+  <script src="./pdfjs/pdf.min.js"></script>
+  <script>
+    const viewer = document.querySelector("#viewer");
+    const canvas = document.querySelector("#pdf-canvas");
+    const documentTitle = document.querySelector("#document-title");
+    const documentPicker = document.querySelector("#document-picker");
+    const pageStatus = document.querySelector("#page-status");
+    const pdfFiles = document.querySelector("#pdf-files");
+    const pdfFolder = document.querySelector("#pdf-folder");
+    const emptyState = document.querySelector("#empty-state");
+    const fullscreenButton = document.querySelector("#fullscreen-button");
+    const library = [];
+    let currentPage = 1;
+    let currentDocumentIndex = -1;
+    let pdfDocument = null;
+    let renderTask = null;
+
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "./pdfjs/pdf.worker.min.js";
+
+    function updatePicker() {
+      documentPicker.replaceChildren();
+      if (library.length === 0) {
+        documentPicker.append(new Option("楽譜を追加", ""));
+        documentPicker.disabled = true;
+        return;
+      }
+
+      documentPicker.disabled = false;
+      library.forEach((item, index) => {
+        documentPicker.append(new Option(item.name, String(index)));
+      });
+      documentPicker.value = String(currentDocumentIndex);
+    }
+
+    function updateStatus() {
+      if (!pdfDocument) {
+        pageStatus.textContent = "";
+        return;
+      }
+      pageStatus.textContent = `${currentPage} / ${pdfDocument.numPages}`;
+    }
+
+    async function renderPage() {
+      if (!pdfDocument) {
+        return;
+      }
+
+      if (renderTask) {
+        renderTask.cancel();
+      }
+
+      try {
+        const page = await pdfDocument.getPage(currentPage);
+        const baseViewport = page.getViewport({ scale: 1 });
+        const horizontalScale = (viewer.clientWidth - 32) / baseViewport.width;
+        const verticalScale = (viewer.clientHeight - 32) / baseViewport.height;
+        const viewport = page.getViewport({ scale: Math.min(horizontalScale, verticalScale) });
+        const context = canvas.getContext("2d");
+        const pixelRatio = window.devicePixelRatio || 1;
+
+        canvas.width = Math.floor(viewport.width * pixelRatio);
+        canvas.height = Math.floor(viewport.height * pixelRatio);
+        canvas.style.width = `${Math.floor(viewport.width)}px`;
+        canvas.style.height = `${Math.floor(viewport.height)}px`;
+
+        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        renderTask = page.render({ canvasContext: context, viewport });
+        await renderTask.promise;
+        updateStatus();
+      } catch (error) {
+        if (error?.name !== "RenderingCancelledException") {
+          console.error("Could not render PDF page.", error);
+        }
+      }
+    }
+
+    async function loadDocument(index) {
+      if (index < 0 || index >= library.length) {
+        return;
+      }
+
+      currentDocumentIndex = index;
+      currentPage = 1;
+      pdfDocument = null;
+      canvas.hidden = false;
+      emptyState.hidden = true;
+      documentTitle.textContent = library[index].name;
+      updatePicker();
+
+      try {
+        const source = library[index].file
+          ? URL.createObjectURL(library[index].file)
+          : library[index].url;
+        pdfDocument = await pdfjsLib.getDocument(source).promise;
+        if (library[index].file) {
+          library[index].objectUrl = source;
+        }
+        await renderPage();
+      } catch (error) {
+        console.error("Could not load PDF.", error);
+        canvas.hidden = true;
+        emptyState.hidden = false;
+        emptyState.textContent = `${library[index].name} を読み込めませんでした。`;
+      }
+    }
+
+    function addFiles(files) {
+      const pdfFilesToAdd = Array.from(files).filter((file) =>
+        file.name.toLowerCase().endsWith(".pdf")
+      );
+
+      pdfFilesToAdd.sort((a, b) => {
+        const aName = a.webkitRelativePath || a.name;
+        const bName = b.webkitRelativePath || b.name;
+        return aName.localeCompare(bName, "ja");
+      });
+
+      pdfFilesToAdd.forEach((file) => {
+        const relativeName = file.webkitRelativePath || file.name;
+        library.push({ name: relativeName, file });
+      });
+
+      updatePicker();
+      if (library.length > 0 && currentDocumentIndex < 0) {
+        loadDocument(0);
+      }
+    }
+
+    async function loadManifest() {
+      try {
+        const response = await fetch("./pdf-list.json");
+        if (!response.ok) {
+          return;
+        }
+        const names = await response.json();
+        names.forEach((name) => {
+          library.push({
+            name,
+            url: `./${name.split("/").map(encodeURIComponent).join("/")}`
+          });
+        });
+      } catch (error) {
+        console.info("PDF list manifest is not available.");
+      }
+    }
+
+    viewer.addEventListener("click", async (event) => {
+      if (event.button !== 0 || !pdfDocument) {
+        return;
+      }
+
+      if (currentPage < pdfDocument.numPages) {
+        currentPage = currentPage < pdfDocument.numPages ? currentPage + 1 : 1;
+        await renderPage();
+      } else if (library.length > 1) {
+        await loadDocument((currentDocumentIndex + 1) % library.length);
+      } else {
+        currentPage = 1;
+        await renderPage();
+      }
+    });
+
+    viewer.addEventListener("contextmenu", async (event) => {
+      event.preventDefault();
+      if (!pdfDocument) {
+        return;
+      }
+
+      if (currentPage > 1) {
+        currentPage--;
+        await renderPage();
+      } else if (library.length > 1) {
+        const previousDocumentIndex =
+          (currentDocumentIndex - 1 + library.length) % library.length;
+        await loadDocument(previousDocumentIndex);
+        currentPage = pdfDocument.numPages;
+        await renderPage();
+      } else {
+        currentPage = pdfDocument.numPages;
+        await renderPage();
+      }
+    });
+
+    documentPicker.addEventListener("change", () => {
+      if (documentPicker.value !== "") {
+        loadDocument(Number(documentPicker.value));
+      }
+    });
+
+    pdfFiles.addEventListener("change", () => {
+      addFiles(pdfFiles.files);
+      pdfFiles.value = "";
+    });
+
+    pdfFolder.addEventListener("change", () => {
+      addFiles(pdfFolder.files);
+      pdfFolder.value = "";
+    });
+
+    window.addEventListener("resize", () => {
+      renderPage();
+    });
+
+    fullscreenButton.addEventListener("click", async () => {
+      try {
+        if (document.fullscreenElement) {
+          await document.exitFullscreen();
+        } else {
+          await viewer.requestFullscreen();
+        }
+      } catch (error) {
+        console.error("Could not change fullscreen mode.", error);
+      }
+    });
+
+    document.addEventListener("fullscreenchange", () => {
+      fullscreenButton.textContent = document.fullscreenElement ? "全画面を終了" : "全画面表示";
+    });
+
+    async function initialize() {
+      await loadManifest();
+      updatePicker();
+      if (library.length > 0) {
+        await loadDocument(0);
+      } else {
+        emptyState.hidden = false;
+        canvas.hidden = true;
+        documentPicker.disabled = false;
+      }
+    }
+
+    initialize();
+  </script>
+</body>
+</html>
